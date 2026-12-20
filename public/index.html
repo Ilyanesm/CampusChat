@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5fa">
+  <title>Кампус — поддержка студентов</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <div class="wordmark">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-glyph"></span></span>
+        <span>Кампус</span>
+      </div>
+      <div class="account-nav">
+        <a class="project-label" href="/docs" target="_blank" rel="noopener">API</a>
+        <span id="account-name" hidden></span>
+        <button id="account-button" class="account-button" type="button">Войти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page">
+    <div class="intro">
+      <h1>Поддержка студентов</h1>
+      <p>Задайте вопрос о расписании, документах или учёбе в MAXITET.</p>
+    </div>
+
+    <noscript>
+      <p class="notice">Для работы чата включите JavaScript в браузере.</p>
+    </noscript>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-labelledby="topics-title">
+        <div class="topics-panel">
+          <div class="topics-banner">
+            <h2 id="topics-title">Частые вопросы</h2>
+            <div class="banner-art" aria-hidden="true">
+              <span class="banner-art__back"></span>
+              <span class="banner-art__book"></span>
+              <span class="banner-art__spark"></span>
+            </div>
+          </div>
+          <ul class="topics-list">
+            <li><button class="topic-button" type="button" data-question="Где посмотреть расписание занятий?">
+              <span class="topic-icon topic-icon--calendar" aria-hidden="true"></span>
+              <span>Расписание</span>
+            </button></li>
+            <li><button class="topic-button" type="button" data-question="Как восстановить пароль от личного кабинета?">
+              <span class="topic-icon topic-icon--key" aria-hidden="true"></span>
+              <span>Личный кабинет</span>
+            </button></li>
+            <li><button class="topic-button" type="button" data-question="Как получить справку об обучении?">
+              <span class="topic-icon topic-icon--document" aria-hidden="true"></span>
+              <span>Справки и документы</span>
+            </button></li>
+            <li><button class="topic-button" type="button" data-question="Как подготовиться к учебной практике?">
+              <span class="topic-icon topic-icon--case" aria-hidden="true"></span>
+              <span>Учебная практика</span>
+            </button></li>
+            <li><button class="topic-button" type="button" data-question="Где найти контакты учебной части?">
+              <span class="topic-icon topic-icon--contact" aria-hidden="true"></span>
+              <span>Контакты колледжа</span>
+            </button></li>
+          </ul>
+        </div>
+        <p class="storage-note" id="storage-note" role="status">
+          <span class="storage-icon" aria-hidden="true"></span>
+          <span id="storage-text">История чата хранится в этом браузере.</span>
+        </p>
+      </aside>
+
+      <section class="chat" aria-labelledby="chat-title">
+        <header class="chat-header">
+          <div class="chat-identity">
+            <span class="brand-mark brand-mark--soft" aria-hidden="true"><span class="brand-glyph"></span></span>
+            <div>
+              <h2 id="chat-title">Чат поддержки</h2>
+              <p id="ai-status" role="status">Проверяю режим…</p>
+            </div>
+          </div>
+          <button class="clear-button" id="clear-button" type="button" aria-label="Очистить чат">
+            <span class="trash-icon" aria-hidden="true"></span>
+            <span>Очистить<span class="clear-button__suffix"> чат</span></span>
+          </button>
+        </header>
+
+        <div class="chat-scroll" id="chat-scroll" role="region" aria-label="Сообщения чата" tabindex="0">
+          <div class="messages" id="messages" role="log" aria-label="Диалог" aria-relevant="additions"></div>
+          <p class="empty-state" id="empty-state" hidden>Задайте вопрос, чтобы начать диалог.</p>
+          <div class="typing" id="typing" aria-hidden="true" hidden>
+            <span class="typing-dots"><span></span><span></span><span></span></span>
+            <span>Бот печатает</span>
+          </div>
+        </div>
+        <p class="visually-hidden" id="chat-status" role="status"></p>
+
+        <form class="composer" id="chat-form" novalidate>
+          <div class="ai-help" id="ai-help" role="status" hidden>
+            <span id="ai-info"></span>
+            <button type="button" id="check-ai">Проверить</button>
+          </div>
+          <div class="composer__controls">
+            <label class="visually-hidden" for="message-input">Ваше сообщение</label>
+            <textarea id="message-input" name="message" rows="1" enterkeyhint="send" placeholder="Напишите вопрос…"
+              aria-describedby="input-help form-error" required></textarea>
+            <button class="send-button" id="send-button" type="submit" aria-label="Отправить сообщение">
+              <span class="send-button__label">Отправить</span>
+              <span class="send-icon" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="composer__meta">
+            <span id="input-help">Enter — отправить <span class="keyboard-extra">· Shift + Enter — новая строка</span></span>
+            <span class="counter" id="message-counter">0 / 500</span>
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+  <dialog class="auth" id="auth" aria-labelledby="auth-title">
+    <form id="auth-form">
+      <div class="auth-heading">
+        <h2 id="auth-title">Вход в чат</h2>
+        <button type="button" id="auth-close" aria-label="Закрыть">×</button>
+      </div>
+      <p>У аккаунта своя история на этом сервере. Гостевой чат останется в браузере.</p>
+      <label>Логин
+        <input name="username" autocomplete="username" minlength="3" maxlength="32"
+               required autocapitalize="none" placeholder="От 3 символов" autofocus>
+      </label>
+      <label>Пароль
+        <input name="password" type="password" autocomplete="current-password" required
+               minlength="8" maxlength="128" placeholder="От 8 символов">
+      </label>
+      <p id="auth-error" role="alert"></p>
+      <button id="auth-submit" class="send-button" type="submit">Войти</button>
+      <button id="auth-toggle" type="button">Создать аккаунт</button>
+    </form>
+  </dialog>
+</body>
+</html>
