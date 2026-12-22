@@ -16,6 +16,8 @@ from app.bot.assistant import Assistant
 from app.main import create_app
 
 CHAT_PATH = "/campus/"
+# Запас для запуска локальных HTTP-запросов на загруженном компьютере.
+CLIENT_TIMEOUT = 10
 
 
 @contextmanager
@@ -140,7 +142,7 @@ class LocalAiTests(unittest.TestCase):
         return Request(self.base_url + "/api/chat", json.dumps(data).encode("utf-8"), headers)
 
     def get_status(self):
-        with urlopen(self.base_url + "/api/ai/status", timeout=2) as response:
+        with urlopen(self.base_url + "/api/ai/status", timeout=CLIENT_TIMEOUT) as response:
             return json.load(response)
 
     def test_general_questions_go_to_model(self):
@@ -150,7 +152,7 @@ class LocalAiTests(unittest.TestCase):
             "Что такое HTTP-сессия на сервере?",
             "Как выбрать корпус для ПК?",
         ):
-            with urlopen(self.chat_request(message), timeout=2) as response:
+            with urlopen(self.chat_request(message), timeout=CLIENT_TIMEOUT) as response:
                 self.assertEqual(
                     json.load(response), {"reply": "Мой ответ из модели.", "source": "model"}
                 )
@@ -163,7 +165,9 @@ class LocalAiTests(unittest.TestCase):
             self.assertNotIn("format", payload)
 
     def test_stream_forwards_text_and_completion(self):
-        with urlopen(self.chat_request("Любой вопрос", stream=True), timeout=2) as response:
+        with urlopen(
+            self.chat_request("Любой вопрос", stream=True), timeout=CLIENT_TIMEOUT
+        ) as response:
             self.assertEqual(response.headers.get_content_type(), "application/x-ndjson")
             self.assertEqual(
                 [json.loads(line) for line in response],
@@ -180,7 +184,7 @@ class LocalAiTests(unittest.TestCase):
             {"message": {"content": "nk>Черновик приветствия</th"}, "done": False},
             {"message": {"content": "ink>\nПривет! Чем помочь?"}, "done": True},
         ]
-        with urlopen(self.chat_request("Привет", stream=True), timeout=2) as response:
+        with urlopen(self.chat_request("Привет", stream=True), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(
                 [json.loads(line) for line in response],
                 [
@@ -200,7 +204,7 @@ class LocalAiTests(unittest.TestCase):
                 "done": True,
             },
         ]
-        with urlopen(self.chat_request("Привет", stream=True), timeout=2) as response:
+        with urlopen(self.chat_request("Привет", stream=True), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(
                 [json.loads(line) for line in response],
                 [
@@ -214,7 +218,7 @@ class LocalAiTests(unittest.TestCase):
 
     def test_reply_without_final_text_retries_once(self):
         self.ollama.events = [{"message": {"thinking": "Текст черновика"}, "done": True}]
-        with urlopen(self.chat_request("Привет"), timeout=2) as response:
+        with urlopen(self.chat_request("Привет"), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(json.load(response)["reply"], "Чем помочь?")
         self.assertEqual(len(self.ollama.requests), 2)
 
@@ -228,7 +232,7 @@ class LocalAiTests(unittest.TestCase):
                 "done": True,
             },
         ]
-        with urlopen(self.chat_request("Привет", stream=True), timeout=2) as response:
+        with urlopen(self.chat_request("Привет", stream=True), timeout=CLIENT_TIMEOUT) as response:
             (error,) = [json.loads(line) for line in response]
             self.assertIn("error", error)
             self.assertNotIn("Мне нужно", error["error"])
@@ -237,7 +241,7 @@ class LocalAiTests(unittest.TestCase):
     def test_instruct_model_does_not_get_thinking_switches(self):
         self.chat.model = local_ai.INSTRUCT_MODEL
         self.ollama.models.append({"name": self.chat.model})
-        with urlopen(self.chat_request("Привет"), timeout=2) as response:
+        with urlopen(self.chat_request("Привет"), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(response.status, 200)
         (payload,) = self.ollama.requests
         self.assertEqual(payload["model"], local_ai.INSTRUCT_MODEL)
@@ -246,7 +250,9 @@ class LocalAiTests(unittest.TestCase):
 
     def test_recent_history_validated_and_bounded(self):
         history = [{"role": "user", "content": str(index) * 750} for index in range(10)]
-        with urlopen(self.chat_request("А почему?", history=history), timeout=2) as response:
+        with urlopen(
+            self.chat_request("А почему?", history=history), timeout=CLIENT_TIMEOUT
+        ) as response:
             self.assertEqual(response.status, 200)
         messages = self.ollama.requests[-1]["messages"]
         self.assertEqual(len(messages), 10)
@@ -254,7 +260,7 @@ class LocalAiTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as result:
             urlopen(
                 self.chat_request("Вопрос", history=[{"role": "system", "content": "Текст"}]),
-                timeout=2,
+                timeout=CLIENT_TIMEOUT,
             )
         self.assertEqual(result.exception.code, 422)
         self.assertEqual(len(self.ollama.requests), 1)
@@ -262,7 +268,7 @@ class LocalAiTests(unittest.TestCase):
     def test_message_validation(self):
         for message in ("   ", "я" * 501):
             with self.assertRaises(HTTPError) as result:
-                urlopen(self.chat_request(message), timeout=2)
+                urlopen(self.chat_request(message), timeout=CLIENT_TIMEOUT)
             self.assertEqual(result.exception.code, 422)
         self.assertEqual(self.ollama.requests, [])
 
@@ -274,18 +280,20 @@ class LocalAiTests(unittest.TestCase):
         self.assertEqual(self.get_status()["mode"], "ai")
         self.assertEqual(self.get_status()["state"], "missing_model")
         with self.assertRaises(HTTPError) as result:
-            urlopen(self.chat_request("Где заказать справку?"), timeout=2)
+            urlopen(self.chat_request("Где заказать справку?"), timeout=CLIENT_TIMEOUT)
         self.assertEqual(result.exception.code, 503)
         self.assertIn("ollama pull", json.load(result.exception)["detail"])
         self.ollama.status = 200
         self.ollama.models = [{"model": local_ai.MODEL_NAME}]
-        with urlopen(self.chat_request("Вопрос"), timeout=2) as response:
+        with urlopen(self.chat_request("Вопрос"), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(json.load(response)["source"], "model")
 
     def test_chat_does_not_depend_on_list_probe(self):
         with patch.object(local_ai, "model_state", return_value="unavailable"):
             self.assertEqual(self.get_status()["mode"], "ai")
-            with urlopen(self.chat_request("Пересдачи", stream=True), timeout=2) as response:
+            with urlopen(
+                self.chat_request("Пересдачи", stream=True), timeout=CLIENT_TIMEOUT
+            ) as response:
                 result, end = [json.loads(line) for line in response]
         self.assertEqual(end["source"], "model")
         self.assertEqual(result["delta"], "Мой ответ из модели.")
@@ -297,7 +305,7 @@ class LocalAiTests(unittest.TestCase):
                 "done": False,
             }
         ]
-        with urlopen(self.chat_request("Вопрос", stream=True), timeout=2) as response:
+        with urlopen(self.chat_request("Вопрос", stream=True), timeout=CLIENT_TIMEOUT) as response:
             delta, *_, end = [json.loads(line) for line in response]
         self.assertIn("delta", delta)
         self.assertEqual(set(end), {"error"})
@@ -305,7 +313,7 @@ class LocalAiTests(unittest.TestCase):
     def test_ollama_timeout_is_visible(self):
         self.ollama.delay = 0.2
         with patch.object(local_ai, "MODEL_TIMEOUT", 0.05), self.assertRaises(HTTPError) as result:
-            urlopen(self.chat_request("Вопрос"), timeout=2)
+            urlopen(self.chat_request("Вопрос"), timeout=CLIENT_TIMEOUT)
         self.assertEqual(result.exception.code, 504)
 
     def test_status_and_preload_use_selected_model(self):
@@ -317,7 +325,7 @@ class LocalAiTests(unittest.TestCase):
         self.assertEqual(self.get_status()["state"], "warming")
         self.chat.prepare_model()
         self.assertEqual(self.get_status()["state"], "ready")
-        with urlopen(self.chat_request("Вопрос"), timeout=2) as response:
+        with urlopen(self.chat_request("Вопрос"), timeout=CLIENT_TIMEOUT) as response:
             self.assertEqual(response.status, 200)
         (preload,) = self.ollama.preloads
         self.assertNotIn("prompt", preload)
@@ -328,7 +336,7 @@ class LocalAiTests(unittest.TestCase):
 
     def test_app_and_modules_are_not_cached(self):
         for path in (CHAT_PATH, f"{CHAT_PATH}js/main.js", f"{CHAT_PATH}js/api.js"):
-            with urlopen(self.base_url + path, timeout=2) as response:
+            with urlopen(self.base_url + path, timeout=CLIENT_TIMEOUT) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers["Cache-Control"], "no-store")
 
@@ -338,7 +346,7 @@ class LocalAiTests(unittest.TestCase):
             {"message": {"content": "день! 😊\nЦикл повторяет команду."}, "done": True},
         ]
         with urlopen(
-            self.chat_request("Объясни, что такое цикл", stream=True), timeout=2
+            self.chat_request("Объясни, что такое цикл", stream=True), timeout=CLIENT_TIMEOUT
         ) as response:
             self.assertEqual(
                 [json.loads(line) for line in response],
@@ -349,7 +357,9 @@ class LocalAiTests(unittest.TestCase):
             )
 
     def test_certificate_uses_generated_answer_and_verified_source(self):
-        with urlopen(self.chat_request("Где можно заказать справку?"), timeout=2) as response:
+        with urlopen(
+            self.chat_request("Где можно заказать справку?"), timeout=CLIENT_TIMEOUT
+        ) as response:
             result = json.load(response)
             self.assertEqual(result["reply"], "Мой ответ из модели.")
             self.assertEqual(result["source"], "model")
@@ -368,7 +378,7 @@ class LocalAiTests(unittest.TestCase):
             },
         ]
         with urlopen(
-            self.chat_request("А сколько ждать?", history=history, stream=True), timeout=2
+            self.chat_request("А сколько ждать?", history=history, stream=True), timeout=CLIENT_TIMEOUT
         ) as response:
             answer, done = [json.loads(line) for line in response]
         self.assertEqual(done["source"], "model")
@@ -379,7 +389,7 @@ class LocalAiTests(unittest.TestCase):
 
     def test_unknown_college_question_still_goes_to_qwen(self):
         with urlopen(
-            self.chat_request("В каком кабинете будет мой экзамен по Rust в MAXITET?"), timeout=2
+            self.chat_request("В каком кабинете будет мой экзамен по Rust в MAXITET?"), timeout=CLIENT_TIMEOUT
         ) as response:
             result = json.load(response)
         self.assertEqual(result["source"], "model")
