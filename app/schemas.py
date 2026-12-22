@@ -96,6 +96,29 @@ class ChatHistory(BaseModel):
     messages: list[MessageRead]
 
 
+class ContextItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
+class GuestQuestion(BaseModel):
+    message: MessageText = Field(examples=["Где заказать справку?"])
+    history: list[ContextItem] = Field(default_factory=list, max_length=16)
+
+
+class GuestReply(BaseModel):
+    reply: str
+    source: Literal["model", "template"]
+    sources: list[dict[str, str]] | None = None
+
+
+class BotStatus(BaseModel):
+    mode: Literal["ai", "template"]
+    model: str | None
+    enabled: bool
+    state: Literal["ready", "connecting", "warming", "manual", "unavailable", "missing_model"]
+
+
 class ErrorResponse(BaseModel):
     detail: str
 

@@ -1,12 +1,17 @@
-"""Режим ответа и ссылки для сохранённой переписки."""
+"""add_source_and_sources_to_messages
+
+Revision ID: deb3a2ad53d0
+Revises: b1d9e2c88203
+Create Date: 2026-12-14
+"""
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "20261214_0002"
-down_revision = "20261203_0001"
-branch_labels = None
-depends_on = None
+revision: str = "deb3a2ad53d0"
+down_revision: str | None = "b1d9e2c88203"
+branch_labels: str | None = None
+depends_on: str | None = None
 
 
 def upgrade() -> None:

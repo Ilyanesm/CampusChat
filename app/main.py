@@ -12,15 +12,14 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.local_ai import OllamaError
-
-from .assistant import Assistant
+from .bot.assistant import Assistant
+from .bot.local_ai import OllamaError
 from .config import Settings
 from .db import make_engine
 from .routers import auth, chat, guest
 from .schemas import ErrorResponse, ValidationIssue, ValidationResponse
 
-STATIC_DIR = Path(__file__).resolve().with_name("static")
+APP_DIR = Path(__file__).resolve().parent
 OPENAPI_URL = "/openapi.json"
 logger = logging.getLogger("campus_support")
 
@@ -125,10 +124,10 @@ def create_app(settings: Settings | None = None, assistant: Assistant | None = N
     app.include_router(guest.router)
     app.mount(
         "/campus",
-        StaticFiles(directory=STATIC_DIR.parent.parent / "public", html=True),
+        StaticFiles(directory=APP_DIR.parent / "public", html=True),
         name="campus",
     )
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:

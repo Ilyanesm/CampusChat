@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from time import monotonic, sleep
 
-from app import local_ai
+from . import local_ai
 
 logger = logging.getLogger(__name__)
 

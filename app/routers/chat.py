@@ -71,6 +71,23 @@ async def list_sessions(user: CurrentUser, db: Database, request: Request) -> li
     return sessions
 
 
+async def recent_history(db: AsyncSession, session_id: UUID) -> list[dict[str, str]]:
+    """Последние четыре пары реплик в порядке разговора."""
+    recent = await db.scalars(
+        select(Message)
+        .where(Message.session_id == session_id)
+        .order_by(Message.id.desc())
+        .limit(8)
+    )
+    return [
+        {
+            "role": "user" if message.sender == "user" else "assistant",
+            "content": message.text,
+        }
+        for message in reversed(recent.all())
+    ]
+
+
 @router.post(
     "/message",
     summary="Отправить сообщение и получить ответ бота",
@@ -79,22 +96,16 @@ async def list_sessions(user: CurrentUser, db: Database, request: Request) -> li
 async def send_message(
     payload: MessageCreate, user: CurrentUser, db: Database, request: Request
 ) -> MessageExchange:
-    await require_owned_session(payload.session_id, user.id, db, request.app.state.assistant.mode)
+    assistant = request.app.state.assistant
+    await require_owned_session(payload.session_id, user.id, db, assistant.mode)
+    history = await recent_history(db, payload.session_id)
 
-    recent = await db.scalars(
-        select(Message)
-        .where(Message.session_id == payload.session_id)
-        .order_by(Message.id.desc())
-        .limit(8)
-    )
-    history = [
-        {"role": "user" if m.sender == "user" else "assistant", "content": m.text}
-        for m in reversed(recent.all())
-    ]
-    # Освобождаем подключение к SQLite на время ожидания локальной модели.
+    # Завершаем чтение до обращения к боту, чтобы не держать соединение с БД.
     await db.commit()
-    answer = await run_in_threadpool(request.app.state.assistant.reply, payload.text, history)
-    await require_owned_session(payload.session_id, user.id, db, request.app.state.assistant.mode)
+    answer = await run_in_threadpool(assistant.reply, payload.text, history)
+
+    # Пока бот отвечал, диалог мог стать недоступен. Сохраняем обе реплики вместе.
+    await require_owned_session(payload.session_id, user.id, db, assistant.mode)
     user_message = Message(session_id=payload.session_id, sender="user", text=payload.text)
     bot_message = Message(
         session_id=payload.session_id,

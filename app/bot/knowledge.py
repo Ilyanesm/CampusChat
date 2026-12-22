@@ -5,7 +5,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-DATABASE = Path(__file__).resolve().parents[1] / "data" / "maxitet.sqlite3"
+DATABASE = Path(__file__).resolve().parents[2] / "data" / "maxitet.sqlite3"
 WORD = re.compile(r"[a-zа-я0-9]+")
 COLLEGE = re.compile(
     r"\b(?:maxitet|макс[ие]тет\w*|(?:наш\w*|ваш\w*|этом|этого)\s+колледж\w*|учебн\w+ част\w*)\b"

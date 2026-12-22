@@ -9,7 +9,7 @@ import pytest
 from conftest import TEST_PASSWORD, register_and_login
 from fastapi.testclient import TestClient
 
-from app.bot import DEFAULT_ANSWER
+from app.bot.templates import DEFAULT_ANSWER
 from app.config import Settings
 from app.security import ISSUER
 
@@ -206,8 +206,8 @@ def test_private_history_clear(client, auth_headers, session_id):
 def test_ai_without_ollama_does_not_store_a_template(client, monkeypatch, auth_headers, session_id):
     import socket
 
-    from app import local_ai
-    from app.assistant import Assistant
+    from app.bot import local_ai
+    from app.bot.assistant import Assistant
 
     with socket.socket() as blocked:
         blocked.bind(("127.0.0.1", 0))
@@ -233,8 +233,8 @@ def test_templates_skip_ai_and_cover_old_topics(client, monkeypatch):
     def forbidden(*args):
         raise AssertionError("В ручном режиме не должно быть запросов к Ollama")
 
-    monkeypatch.setattr("app.local_ai._open_response", forbidden)
-    monkeypatch.setattr("app.assistant.connect", forbidden)
+    monkeypatch.setattr("app.bot.local_ai._open_response", forbidden)
+    monkeypatch.setattr("app.bot.assistant.connect", forbidden)
     client.app.state.assistant.start()
     assert client.get("/api/ai/status").json()["mode"] == "template"
     for question in ["Расписание", "Личный кабинет", "Справка", "Практика", "Контакты", "Зачёт"]:

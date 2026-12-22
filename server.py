@@ -10,9 +10,9 @@ import uvicorn
 from alembic import command
 from alembic.config import Config
 
-from app.assistant import Assistant
+from app.bot.assistant import Assistant
+from app.bot.local_ai import MODEL_NAME, MODELS
 from app.config import Settings
-from app.local_ai import MODEL_NAME, MODELS
 from app.main import create_app
 
 ROOT = Path(__file__).resolve().parent
@@ -64,7 +64,10 @@ def main() -> None:
         assistant.start()
         if args.open:
             Timer(0.7, webbrowser.open, args=(url,)).start()
-        uvicorn.Server(config).run(sockets=[sock])
+        try:
+            uvicorn.Server(config).run(sockets=[sock])
+        except KeyboardInterrupt:
+            print("Сервер остановлен.")
 
 
 if __name__ == "__main__":

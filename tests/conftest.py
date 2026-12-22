@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
-from app.assistant import Assistant
+from app.bot.assistant import Assistant
 from app.config import Settings
 from app.main import create_app
 
@@ -24,11 +24,16 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
+def migration_config(settings: Settings) -> Config:
     config = Config(str(PROJECT_DIR / "alembic.ini"))
     config.attributes["database_url"] = settings.database_url
     config.attributes["configure_logging"] = False
-    command.upgrade(config, "head")
+    return config
+
+
+@pytest.fixture
+def client(settings: Settings, migration_config: Config) -> Iterator[TestClient]:
+    command.upgrade(migration_config, "head")
     with TestClient(create_app(settings, Assistant(templates_only=True))) as test_client:
         yield test_client
 

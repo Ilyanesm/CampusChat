@@ -1,40 +1,14 @@
 import json
 from collections.abc import Iterator
-from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.local_ai import OllamaError
-
-from ..schemas import MessageText
+from ..bot.local_ai import OllamaError
+from ..schemas import BotStatus, GuestQuestion, GuestReply
 
 router = APIRouter(prefix="/api", tags=["Гостевой чат"])
-
-
-class ContextItem(BaseModel):
-    role: Literal["user", "assistant"]
-    content: str = Field(max_length=2000)
-
-
-class GuestQuestion(BaseModel):
-    message: MessageText = Field(examples=["Где заказать справку?"])
-    history: list[ContextItem] = Field(default_factory=list, max_length=16)
-
-
-class GuestReply(BaseModel):
-    reply: str
-    source: Literal["model", "template"]
-    sources: list[dict[str, str]] | None = None
-
-
-class BotStatus(BaseModel):
-    mode: Literal["ai", "template"]
-    model: str | None
-    enabled: bool
-    state: Literal["ready", "connecting", "warming", "manual", "unavailable", "missing_model"]
 
 
 @router.get("/ai/status", summary="Проверить режим бота")

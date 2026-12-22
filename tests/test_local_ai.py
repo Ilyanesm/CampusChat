@@ -11,8 +11,8 @@ from urllib.request import Request, urlopen
 
 import uvicorn
 
-from app import local_ai
-from app.assistant import Assistant
+from app.bot import local_ai
+from app.bot.assistant import Assistant
 from app.main import create_app
 
 CHAT_PATH = "/campus/"

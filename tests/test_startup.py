@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from app import local_ai, ollama_start
+from app.bot import local_ai, ollama_start
 
 
 def test_running_server_never_relaunched():

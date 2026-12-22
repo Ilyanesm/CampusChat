@@ -1,0 +1,14 @@
+# Локальное окружение и настройки
+.env
+.venv/
+runtime/
+runtime-*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+
+# Только рабочая база. Справочник data/maxitet.sqlite3 входит в проект.
+/campus_support.db
+/campus_support.db-*

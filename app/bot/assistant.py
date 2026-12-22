@@ -5,11 +5,10 @@ from collections.abc import Iterator
 from contextlib import closing
 from threading import Event, Thread
 
-from app import local_ai
-from app.knowledge import KnowledgeBase
-
-from .bot import template_for
+from . import local_ai
+from .knowledge import KnowledgeBase
 from .ollama_start import connect
+from .templates import template_for
 
 logger = logging.getLogger(__name__)
 

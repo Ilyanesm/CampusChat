@@ -1,9 +1,14 @@
-"""Таблицы аккаунтов, диалогов и сообщений."""
+"""init_db
+
+Revision ID: b1d9e2c88203
+Revises:
+Create Date: 2026-12-03
+"""
 
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "20261203_0001"
+revision: str = "b1d9e2c88203"
 down_revision: str | None = None
 branch_labels: str | None = None
 depends_on: str | None = None
